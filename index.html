@@ -12,7 +12,14 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {getFirestore,doc,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-const firebaseConfig={apiKey:'AIzaSyAoLmijFWg5Y6GkGgAX0bNMQ4Ejtz6POHU',authDomain:'ganji-project.firebaseapp.com',projectId:'ganji-project',storageBucket:'ganji-project.firebasestorage.app',messagingSenderId:'735561326360',appId:'1:735561326360:web:0af5563983b4af4b94486d',measurementId:'G-YT8TGHB51L'};
+const firebaseConfig = {
+  apiKey: "AIzaSyAQYwtQu9NHjuFblkZo_bl2H5-XDEETGaw",
+  authDomain: "ganji-test.firebaseapp.com",
+  projectId: "ganji-test",
+  storageBucket: "ganji-test.firebasestorage.app",
+  messagingSenderId: "355334764919",
+  appId: "1:355334764919:web:9197b68d8411eba4a80972"
+};
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb),ref=doc(db,'ganji','staff');
 const $=id=>document.getElementById(id);let current={},unsub=null,locked=false,loaded=false,tab='board';
 const dateTime=()=>new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
