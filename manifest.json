@@ -1,0 +1,19 @@
+
+{
+  "name": "GD",
+  "short_name": "GD",
+  "description": "GD 직원 근무 관리",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#008C20",
+  "icons": [
+    {
+      "src": "./662e6ae5-7b4e-4687-8c1e-2b8b9bf164e4.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
