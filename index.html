@@ -56,6 +56,49 @@ const $=id=>document.getElementById(id);let current={},unsub=null,locked=false,l
 const isSuperAdmin=()=>auth.currentUser?.email==='jinusw@gmail.com';
   
 const adminsRef=collection(db,'admins');
+  
+let unsubAdmins=null;
+
+function loadAdmins(){
+  if(unsubAdmins){
+    unsubAdmins();
+    unsubAdmins=null;
+  }
+
+  if(!isSuperAdmin()) return;
+
+  unsubAdmins=onSnapshot(adminsRef,snapshot=>{
+    const list=$('managerList');
+    list.replaceChildren();
+
+    snapshot.forEach(docSnap=>{
+      const data=docSnap.data();
+      const row=document.createElement('div');
+      row.className='row';
+
+      const name=document.createElement('strong');
+      name.textContent=data.role==='superadmin'
+        ? '최고관리자'
+        : '일반 관리자';
+
+      const uid=document.createElement('div');
+      uid.className='muted';
+      uid.textContent='UID: '+docSnap.id;
+
+      const info=document.createElement('div');
+      info.append(name,uid);
+      row.append(info);
+      list.append(row);
+    });
+
+    if(snapshot.empty){
+      list.textContent='등록된 관리자가 없습니다.';
+    }
+  },err=>{
+    $('managerList').textContent='목록 불러오기 실패: '+err.message;
+  });
+}
+
 
 const dateTime=()=>new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
 const items=()=>Object.entries(current).filter(([k,v])=>v&&typeof v==='object'&&typeof v.name==='string'&&!v.deleted).map(([id,v])=>({id,...v}));
