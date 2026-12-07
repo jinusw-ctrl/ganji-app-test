@@ -179,7 +179,50 @@ $('password').value='';
 };
 
 $('logout').onclick=()=>signOut(auth);
-async function update(id,label,decide){if(locked)return;if(!confirm(label+' 하시겠습니까?'))return;locked=true;render();try{await runTransaction(db,async tx=>{const snap=await tx.get(ref),data=snap.exists()?snap.data():{},old=data[id]||{};const next=decide(old,data);if(!next)return;tx.set(ref,{[id]:{...next,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid}},{merge:true});});}catch(err){alert('저장 실패: '+err.message);}finally{locked=false;render();}}
+
+async function update(id,label,decide){
+  if(locked)return;
+  if(!confirm(label+' 하시겠습니까?'))return;
+
+  locked=true;
+  const previous=current;
+  const old=current[id]||{};
+  const next=decide(old,current);
+
+  if(!next){
+    locked=false;
+    return;
+  }
+
+  current={...current,[id]:next};
+  render();
+  $('notice').textContent='상태 저장 중...';
+
+  try{
+    await runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+      const data=snap.exists()?snap.data():{};
+      const updated=decide(data[id]||{},data);
+      if(!updated)return;
+      tx.set(ref,{
+        [id]:{
+          ...updated,
+          updatedAt:serverTimestamp(),
+          updatedBy:auth.currentUser.uid
+        }
+      },{merge:true});
+    });
+  }catch(err){
+    current=previous;
+    render();
+    alert('저장 실패: '+err.message);
+  }finally{
+    locked=false;
+    render();
+    $('notice').textContent='● 실시간 연결됨';
+  }
+}
+
 function button(label,cls,fn){const b=document.createElement('button');b.textContent=label;b.className=cls;b.disabled=locked;b.onclick=fn;return b;}
 function render(){if(!loaded)return;const all=items(),active=all.filter(x=>x.present).sort((a,b)=>(a.checkInOrder||0)-(b.checkInOrder||0)||a.id.localeCompare(b.id));$('total').textContent=active.length;$('waiting').textContent=active.filter(x=>x.status!=='busy').length;$('busyCount').textContent=active.filter(x=>x.status==='busy').length;$('registered').textContent=`(${all.length}/50)`;$('empty').classList.toggle('hidden',active.length>0);$('grid').replaceChildren();$('staffList').replaceChildren();
 for(const p of active){const b=document.createElement('button');b.className='person'+(p.status==='busy'?' busy':'');b.disabled=locked;const name=document.createElement('strong');name.textContent=p.name;const status=document.createElement('span');status.textContent=p.status==='busy'?'업무 중':'대기 중';b.append(name,status);if(p.status==='busy'){const time=document.createElement('b');time.textContent=p.startedAtText||'--:--';b.append(time);}b.onclick=()=>update(p.id,p.name+(p.status==='busy'?' 업무 종료':' 업무 시작'),old=>({...old,status:old.status==='busy'?'waiting':'busy',startedAtText:old.status==='busy'?null:dateTime()}));$('grid').append(b);}
