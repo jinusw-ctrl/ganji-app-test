@@ -265,11 +265,9 @@ if(snap.exists() &&
   $('message').textContent='';
   $('login').style.display='none';
   $('app').style.display='block';
-  loadAdmins();
-  
-   $('notice').textContent='실시간 연결 중...';
-
   if(!unsub){
+    loadAdmins();
+    $('notice').textContent='실시간 연결 중...';
   unsub=onSnapshot(ref,snap=>{
     current=snap.exists()?snap.data():{};
     loaded=true;
