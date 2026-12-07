@@ -31,7 +31,25 @@ const dateTime=()=>new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:
 const items=()=>Object.entries(current).filter(([k,v])=>v&&typeof v==='object'&&typeof v.name==='string'&&!v.deleted).map(([id,v])=>({id,...v}));
 function showTab(t){tab=t;$('board').classList.toggle('hidden',t!=='board');$('manage').classList.toggle('hidden',t!=='manage');$('tabBoard').classList.toggle('inactive',t!=='board');$('tabManage').classList.toggle('inactive',t!=='manage');}
 $('tabBoard').onclick=()=>showTab('board');$('tabManage').onclick=()=>showTab('manage');
-$('loginForm').onsubmit=async e=>{e.preventDefault();$('message').textContent='로그인 중...';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value='';$('message').textContent='';}catch(err){$('message').textContent='로그인 실패: 이메일 또는 비밀번호를 확인해 주세요. ('+err.code+')';}};
+
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();
+  $('message').textContent='로그인 중...';
+  try {
+    const loginId=$('email').value.trim();
+    const email=loginId.toUpperCase()==='GD1234'
+      ? 'gd1234@example.com'
+      : loginId;
+
+    await signInWithEmailAndPassword(auth,email,$('password').value);
+    $('password').value='';
+    $('message').textContent='';
+  }catch(err){
+    $('message').textContent=
+      '로그인 실패: 아이디 또는 비밀번호를 확인해 주세요. ('+err.code+')';
+  }
+};
+
 $('logout').onclick=()=>signOut(auth);
 async function update(id,label,decide){if(locked)return;if(!confirm(label+' 하시겠습니까?'))return;locked=true;render();try{await runTransaction(db,async tx=>{const snap=await tx.get(ref),data=snap.exists()?snap.data():{},old=data[id]||{};const next=decide(old,data);if(!next)return;tx.set(ref,{[id]:{...next,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid}},{merge:true});});}catch(err){alert('저장 실패: '+err.message);}finally{locked=false;render();}}
 function button(label,cls,fn){const b=document.createElement('button');b.textContent=label;b.className=cls;b.disabled=locked;b.onclick=fn;return b;}
