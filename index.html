@@ -41,7 +41,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 
-import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,updateDoc} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {getFirestore,doc,collection,onSnapshot,runTransaction,serverTimestamp,updateDoc,getDoc} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyAQYwtQu9NHjuFblkZo_bl2H5-XDEETGaw",
@@ -58,6 +58,8 @@ const isSuperAdmin=()=>auth.currentUser?.email==='jinusw@gmail.com';
 const adminsRef=collection(db,'admins');
   
 let unsubAdmins=null;
+
+let unsubAccess=null;
 
 function loadAdmins(){
   if(unsubAdmins){
@@ -166,9 +168,10 @@ $('loginForm').onsubmit=async e=>{
       ? 'gd1234@example.com'
       : loginId;
 
-    await signInWithEmailAndPassword(auth,email,$('password').value);
-    $('password').value='';
-    $('message').textContent='';
+    
+await signInWithEmailAndPassword(auth,email,$('password').value);
+$('password').value='';
+
   }catch(err){
     $('message').textContent=
       '로그인 실패: 아이디 또는 비밀번호를 확인해 주세요. ('+err.code+')';
@@ -183,43 +186,90 @@ for(const p of active){const b=document.createElement('button');b.className='per
 for(const p of all.sort((a,b)=>a.name.localeCompare(b.name,'ko'))){const row=document.createElement('div');row.className='row';const label=document.createElement('div');const strong=document.createElement('strong');strong.textContent=p.name;const small=document.createElement('div');small.className='muted';small.textContent=p.present?(p.status==='busy'?'업무 중':'대기 중'):'미출근·퇴근';label.append(strong,small);const actions=document.createElement('div');actions.className='actions';if(!p.present){actions.append(button('출근','success',()=>update(p.id,p.name+' 출근',old=>({...old,present:true,status:'waiting',startedAtText:null,checkInOrder:Date.now()}))));}else{actions.append(button('퇴근','danger',()=>update(p.id,p.name+' 퇴근',old=>({...old,present:false,status:'waiting',startedAtText:null,checkInOrder:null}))));}actions.append(button('수정','secondary',()=>{const n=prompt('직원 이름 수정',p.name);if(n===null)return;const trimmed=n.trim();if(!trimmed||trimmed.length>20)return alert('이름은 1~20자로 입력해 주세요.');if(all.some(x=>x.id!==p.id&&x.name===trimmed))return alert('같은 이름이 이미 있습니다.');update(p.id,p.name+' 이름을 '+trimmed+'(으)로 수정',old=>({...old,name:trimmed}));}));actions.append(button('삭제','secondary',()=>update(p.id,p.name+' 직원 삭제',old=>({...old,deleted:true,present:false,status:'waiting',startedAtText:null}))));row.append(label,actions);$('staffList').append(row);}}
 $('addForm').onsubmit=async e=>{e.preventDefault();if(locked)return;const name=$('newName').value.trim();if(!name)return;const all=items();if(all.length>=50)return alert('최대 50명까지 등록할 수 있습니다.');if(all.some(x=>x.name===name))return alert('같은 이름이 이미 있습니다.');if(!confirm(name+' 직원을 등록하시겠습니까?'))return;locked=true;try{await runTransaction(db,async tx=>{const snap=await tx.get(ref),data=snap.exists()?snap.data():{};const active=Object.values(data).filter(x=>x&&typeof x==='object'&&x.name&&!x.deleted);if(active.length>=50)throw Error('직원은 최대 50명입니다.');if(active.some(x=>x.name===name))throw Error('이미 등록된 이름입니다.');const id='s_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);tx.set(ref,{[id]:{name,present:false,status:'waiting',startedAtText:null,createdAt:serverTimestamp(),updatedBy:auth.currentUser.uid}},{merge:true});});$('newName').value='';}catch(err){alert('등록 실패: '+err.message);}finally{locked=false;render();}};
 
-async function checkAdminAccess(user){
-  const adminRef=doc(db,'admins',user.uid);
 
-  return new Promise(resolve=>{
-    const unsubscribe=onSnapshot(adminRef,snap=>{
-      const data=snap.data();
-      resolve(data?.active===true &&
-        ['superadmin','manager'].includes(data.role));
-    },err=>{
-      resolve(false);
-    });
-  });
+async function checkAdminAccess(user){
+  try{
+    const snap=await getDoc(doc(db,'admins',user.uid));
+    const data=snap.data();
+
+    return snap.exists()
+      && data.active===true
+      && ['superadmin','manager'].includes(data.role);
+  }catch(err){
+    console.error('관리자 권한 확인 실패:',err);
+    return false;
+  }
 }
 
-onAuthStateChanged(auth,user=>{
+
+let authCheckVersion=0;
+
+
+onAuthStateChanged(auth,async user=>{
+  const checkVersion=++authCheckVersion;
+
   if(unsub){unsub();unsub=null;}
   
 if(unsubAdmins){unsubAdmins();unsubAdmins=null;}
 
+if(unsubAccess){
+  unsubAccess();
+  unsubAccess=null;
+}
+  
+$('login').style.display='block';
+$('app').style.display='none';
 
-  $('login').style.display=user?'none':'block';
-  $('app').style.display=user?'block':'none';
 
   $('tabAdmin').classList.toggle('hidden', !user || !isSuperAdmin());
 
   loaded=false;
   current={};
   
+$('grid').replaceChildren();
+$('staffList').replaceChildren();
+$('total').textContent='0';
+$('waiting').textContent='0';
+$('busyCount').textContent='0';
+$('registered').textContent='(0/50)';
+$('empty').classList.remove('hidden');
+
 showTab('board');
 $('managerList').replaceChildren();
   
-  if(!user)return;
+  
+if(!user)return;
 
-loadAdmins();
+const allowed=await checkAdminAccess(user);
+  
+if(checkVersion!==authCheckVersion ||
+   auth.currentUser?.uid!==user.uid) return;
 
-  $('notice').textContent='실시간 연결 중...';
+if(!allowed){
+  await signOut(auth);
+  $('message').textContent=
+    '비활성화된 계정입니다. 최고관리자에게 문의하세요.';
+  return;
+}
 
+
+
+unsubAccess=onSnapshot(doc(db,'admins',user.uid),async snap=>{
+  if(checkVersion!==authCheckVersion ||
+     auth.currentUser?.uid!==user.uid) return;
+
+
+if(snap.exists() &&
+   snap.data().active===true &&
+   ['superadmin','manager'].includes(snap.data().role)){
+  $('message').textContent='';
+  $('login').style.display='none';
+  $('app').style.display='block';
+  loadAdmins();
+  
+   $('notice').textContent='실시간 연결 중...';
+
+  if(!unsub){
   unsub=onSnapshot(ref,snap=>{
     current=snap.exists()?snap.data():{};
     loaded=true;
@@ -228,7 +278,47 @@ loadAdmins();
   },err=>{
     $('notice').textContent='연결 오류: '+err.message;
   });
+}
+
+
+  
+if(!snap.exists() ||
+   snap.data().active!==true ||
+   !['superadmin','manager'].includes(snap.data().role)){
+
+    $('app').style.display='none';
+    $('login').style.display='block';
+
+    if(unsub){unsub();unsub=null;}
+    if(unsubAdmins){unsubAdmins();unsubAdmins=null;}
+
+    await signOut(auth);
+    $('message').textContent=
+      '비활성화된 계정입니다. 최고관리자에게 문의하세요.';
+  }
+},err=>{
+  console.error('관리자 상태 감시 오류:',err);
+  
+$('app').style.display='none';
+$('login').style.display='block';
+loaded=false;
+current={};
+$('grid').replaceChildren();
+$('staffList').replaceChildren();
+
+if(unsub){unsub();unsub=null;}
+if(unsubAdmins){unsubAdmins();unsubAdmins=null;}
+
+signOut(auth)
+
+  .catch(e=>console.error('자동 로그아웃 실패:',e))
+  .finally(()=>{
+    $('message').textContent=
+      '관리자 권한을 확인할 수 없습니다. 다시 로그인해 주세요.';
+  });
+
 });
 
+ 
 
 </script></body></html>
