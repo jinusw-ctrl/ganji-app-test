@@ -71,6 +71,31 @@ for(const p of all.sort((a,b)=>a.name.localeCompare(b.name,'ko'))){const row=doc
 $('addForm').onsubmit=async e=>{e.preventDefault();if(locked)return;const name=$('newName').value.trim();if(!name)return;const all=items();if(all.length>=50)return alert('최대 50명까지 등록할 수 있습니다.');if(all.some(x=>x.name===name))return alert('같은 이름이 이미 있습니다.');if(!confirm(name+' 직원을 등록하시겠습니까?'))return;locked=true;try{await runTransaction(db,async tx=>{const snap=await tx.get(ref),data=snap.exists()?snap.data():{};const active=Object.values(data).filter(x=>x&&typeof x==='object'&&x.name&&!x.deleted);if(active.length>=50)throw Error('직원은 최대 50명입니다.');if(active.some(x=>x.name===name))throw Error('이미 등록된 이름입니다.');const id='s_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);tx.set(ref,{[id]:{name,present:false,status:'waiting',startedAtText:null,createdAt:serverTimestamp(),updatedBy:auth.currentUser.uid}},{merge:true});});$('newName').value='';}catch(err){alert('등록 실패: '+err.message);}finally{locked=false;render();}};
 onAuthStateChanged(auth,user=>{if(unsub){unsub();unsub=null;}$('login').style.display=user?'none':'block';$('app').style.display=user?'block':'none';loaded=false;current={};if(!user)return;$('notice').textContent='실시간 연결 중...';unsub=onSnapshot(ref,snap=>{current=snap.exists()?snap.data():{};loaded=true;$('notice').textContent='● 실시간 연결됨';render();},err=>{$('notice').textContent='연결 오류: '+err.message;});});
   
-$('tabAdmin').classList.toggle('hidden', !user || !isSuperAdmin());
+
+onAuthStateChanged(auth,user=>{
+  if(unsub){unsub();unsub=null;}
+
+  $('login').style.display=user?'none':'block';
+  $('app').style.display=user?'block':'none';
+
+  $('tabAdmin').classList.toggle('hidden', !user || !isSuperAdmin());
+
+  loaded=false;
+  current={};
+
+  if(!user)return;
+
+  $('notice').textContent='실시간 연결 중...';
+
+  unsub=onSnapshot(ref,snap=>{
+    current=snap.exists()?snap.data():{};
+    loaded=true;
+    $('notice').textContent='● 실시간 연결됨';
+    render();
+  },err=>{
+    $('notice').textContent='연결 오류: '+err.message;
+  });
+});
+
 
 </script></body></html>
