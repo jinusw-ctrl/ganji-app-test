@@ -54,6 +54,9 @@ const firebaseConfig = {
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb),ref=doc(db,'ganji','staff');
 const $=id=>document.getElementById(id);let current={},unsub=null,locked=false,loaded=false,tab='board';
 const isSuperAdmin=()=>auth.currentUser?.email==='jinusw@gmail.com';
+  
+const adminsRef=collection(db,'admins');
+
 const dateTime=()=>new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
 const items=()=>Object.entries(current).filter(([k,v])=>v&&typeof v==='object'&&typeof v.name==='string'&&!v.deleted).map(([id,v])=>({id,...v}));
 
