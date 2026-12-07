@@ -96,9 +96,27 @@ if(data.role!=='superadmin'){
   const status=document.createElement('button');
   status.textContent=data.active===true?'비활성화':'활성화';
   status.className=data.active===true?'danger':'success';
-  status.onclick=()=>{
-    alert('계정 상태 변경 기능을 준비 중입니다.');
-  };
+  
+status.onclick=async()=>{
+  const nextActive=data.active!==true;
+  const action=nextActive?'활성화':'비활성화';
+
+  if(!confirm(data.loginId+' 계정을 '+action+' 하시겠습니까?')) return;
+
+  status.disabled=true;
+
+  try{
+    await updateDoc(doc(db,'admins',docSnap.id),{
+      active:nextActive
+    });
+    alert(action+' 완료되었습니다.');
+  }catch(err){
+    alert('변경 실패: '+err.message);
+  }finally{
+    status.disabled=false;
+  }
+};
+
   row.append(status);
 }
 
