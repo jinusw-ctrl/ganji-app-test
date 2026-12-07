@@ -88,9 +88,22 @@ uid.textContent='아이디: '+(data.loginId || docSnap.id);
 
 
       const info=document.createElement('div');
-      info.append(name,uid);
-      row.append(info);
-      list.append(row);
+      
+info.append(name,uid);
+row.append(info);
+
+if(data.role!=='superadmin'){
+  const status=document.createElement('button');
+  status.textContent=data.active===true?'비활성화':'활성화';
+  status.className=data.active===true?'danger':'success';
+  status.onclick=()=>{
+    alert('계정 상태 변경 기능을 준비 중입니다.');
+  };
+  row.append(status);
+}
+
+list.append(row);
+
     });
 
     if(snapshot.empty){
