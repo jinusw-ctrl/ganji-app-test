@@ -83,7 +83,9 @@ function loadAdmins(){
 
       const uid=document.createElement('div');
       uid.className='muted';
-      uid.textContent='UID: '+docSnap.id;
+      
+uid.textContent='아이디: '+(data.loginId || docSnap.id);
+
 
       const info=document.createElement('div');
       info.append(name,uid);
