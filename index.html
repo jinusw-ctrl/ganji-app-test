@@ -52,8 +52,27 @@ const $=id=>document.getElementById(id);let current={},unsub=null,locked=false,l
 const isSuperAdmin=()=>auth.currentUser?.email==='jinusw@gmail.com';
 const dateTime=()=>new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
 const items=()=>Object.entries(current).filter(([k,v])=>v&&typeof v==='object'&&typeof v.name==='string'&&!v.deleted).map(([id,v])=>({id,...v}));
-function showTab(t){tab=t;$('board').classList.toggle('hidden',t!=='board');$('manage').classList.toggle('hidden',t!=='manage');$('tabBoard').classList.toggle('inactive',t!=='board');$('tabManage').classList.toggle('inactive',t!=='manage');}
-$('tabBoard').onclick=()=>showTab('board');$('tabManage').onclick=()=>showTab('manage');
+
+function showTab(t){
+  if(t==='admin' && !isSuperAdmin()) return;
+
+  tab=t;
+
+  $('board').classList.toggle('hidden',t!=='board');
+  $('manage').classList.toggle('hidden',t!=='manage');
+  $('admin').classList.toggle('hidden',t!=='admin');
+
+  $('tabBoard').classList.toggle('inactive',t!=='board');
+  $('tabManage').classList.toggle('inactive',t!=='manage');
+  $('tabAdmin').classList.toggle('inactive',t!=='admin');
+}
+
+$('tabBoard').onclick=()=>showTab('board');
+$('tabManage').onclick=()=>showTab('manage');
+$('tabAdmin').onclick=()=>{
+  if(isSuperAdmin()) showTab('admin');
+};
+
 
 $('loginForm').onsubmit=async e=>{
   e.preventDefault();
