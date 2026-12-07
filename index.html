@@ -154,6 +154,9 @@ onAuthStateChanged(auth,user=>{if(unsub){unsub();unsub=null;}$('login').style.di
 
 onAuthStateChanged(auth,user=>{
   if(unsub){unsub();unsub=null;}
+  
+if(unsubAdmins){unsubAdmins();unsubAdmins=null;}
+
 
   $('login').style.display=user?'none':'block';
   $('app').style.display=user?'block':'none';
@@ -164,6 +167,8 @@ onAuthStateChanged(auth,user=>{
   current={};
 
   if(!user)return;
+
+loadAdmins();
 
   $('notice').textContent='실시간 연결 중...';
 
